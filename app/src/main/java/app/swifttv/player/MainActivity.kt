@@ -199,6 +199,8 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
         })
 
         setContentView(root)
+        // A touch-mode cold start otherwise consumes the first D-pad press just to acquire focus.
+        root.requestFocus()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { handleBack() }
         })
@@ -577,7 +579,7 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
             }
             override fun onShowAboutInfo() {
                 val guide = "遥控器快捷指南：\n" +
-                    "· 确认键 / 左键：打开左侧频道与设置抽屉\n" +
+                    "· 全屏上下换台，左右循环换源，确认键打开频道列表\n" +
                     "· 频道行按右键：就地收藏、重连或切换线路\n" +
                     "· 频道列表中按 0：快速定位到当前在播频道\n" +
                     "· 菜单键：一键直达设置或关闭抽屉\n" +
@@ -651,8 +653,7 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
 
             override fun onSelectRoute(channel: Channel, source: Entry) {
                 closeOverlay(animate = false)
-                store.clearCooldown(source.url)
-                controller?.tune(channel, preferred = source)
+                controller?.selectRoute(channel, source)
             }
 
             override fun onProbeChannel(channel: Channel) {
@@ -1490,6 +1491,20 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
         if (::numberOsd.isInitialized) numberOsd.visibility = View.GONE
     }
 
+    private fun cycleRoute(forward: Boolean) {
+        cancelNumberInput()
+        val player = controller ?: return
+        val current = player.current ?: return
+        // A background refresh may have replaced the list without interrupting playback.
+        val channel = availableChannels().firstOrNull { it.id == current.id } ?: current
+        val source = RouteSelection.step(channel.sources, player.activeSourceUrl, forward)
+        if (source == null) {
+            toast(if (channel.sources.isEmpty()) "当前频道暂无可用线路" else "当前仅有一条线路")
+            return
+        }
+        player.selectRoute(channel, source)
+    }
+
     private fun commitNumberSelection() {
         val preview = numberPad.currentPreview(availableChannels())
         cancelNumberInput()
@@ -1538,6 +1553,12 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
                 if (overlayMode == "channels" && overlay.isVisible && ribbon?.isInSettingsMode() == true) closeOverlay()
                 else showSettings(focusRight = true)
+            }
+            return true
+        }
+        if (!overlay.isVisible && (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                cycleRoute(forward = event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)
             }
             return true
         }
@@ -1611,8 +1632,6 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
                 return true
             }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> { showChannels(); return true }
-            KeyEvent.KEYCODE_DPAD_RIGHT -> { showOptions(); return true }
-            KeyEvent.KEYCODE_DPAD_LEFT -> { showChannels(); return true }
         }
         return super.onKeyDown(keyCode, event)
     }

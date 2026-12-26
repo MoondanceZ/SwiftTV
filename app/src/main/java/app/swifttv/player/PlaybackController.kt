@@ -223,6 +223,9 @@ class PlaybackController(
     private var queue: List<Entry> = emptyList()
     private var queueIndex = 0
     private var manualPreferred = false
+    private var selectedUrl: String? = null
+    val activeSourceUrl: String?
+        get() = entry?.url ?: queue.getOrNull(queueIndex)?.url
     private var switchId = ""
     private var requestedAt = 0L
     private var sourceStartedAt = 0L
@@ -303,13 +306,20 @@ class PlaybackController(
 
     fun effectiveRoutingMode(): RoutingMode = RoutingMode.read(context)
 
+    fun selectRoute(channel: Channel, source: Entry) {
+        store.clearCooldown(source.url)
+        tune(channel, preferred = source, userSelected = true)
+    }
+
     fun tune(
         channel: Channel,
         requestedTime: Long = SystemClock.elapsedRealtime(),
         explicitRetry: Boolean = false,
         preferred: Entry? = null,
-        diagnoseStartup: Boolean = false
+        diagnoseStartup: Boolean = false,
+        userSelected: Boolean = false
     ) {
+        selectedUrl = if (userSelected) preferred?.url else null
         startupSourceCheck = if (diagnoseStartup) StartupSourceCheck(requestedTime) else null
         cancelPending()
         if (probing) stopProbe(false)
@@ -326,16 +336,19 @@ class PlaybackController(
         requestedAt = requestedTime
         store.remember(channel.id)
         if (explicitRetry) channel.sources.forEach { store.clearCooldown(it.url) }
+        val state = store.snapshot()
+        val now = System.currentTimeMillis()
+        val first = preferred ?: RouteSelection.remembered(channel, state, now)
         queue = SourceRoutes.rank(
             channel.sources,
-            store.snapshot().stats,
-            System.currentTimeMillis(),
+            state.stats,
+            now,
             effectiveRoutingMode(),
-            preferred,
+            first,
             ipv6Available = hasGlobalIpv6()
         )
         queueIndex = 0
-        manualPreferred = preferred != null
+        manualPreferred = first != null
         playQueued()
     }
 
@@ -356,7 +369,7 @@ class PlaybackController(
             finishSource()
             player.stop()
             reportStartupSourceIssue(SystemClock.elapsedRealtime(), exhausted = true)
-            callback.onStatus(current, if (current?.sources.isNullOrEmpty()) "此频道暂无可用线路。可通过扫码或菜单更新订阅。" else "所有线路均失败。按右键重试或更新订阅。", true)
+            callback.onStatus(current, if (current?.sources.isNullOrEmpty()) "此频道暂无可用线路。可通过扫码或菜单更新订阅。" else "所有线路均失败。请在频道列表按右键重试或更新订阅。", true)
             return
         }
 
@@ -446,7 +459,7 @@ class PlaybackController(
         bufferingAt = sourceStartedAt
         lastPosition = 0
         probeFirstFrameAt = 0
-        val routeLabel = SourceRoutes.label(next)
+        val routeLabel = RouteSelection.label(current?.sources.orEmpty(), next)
         streamSpec = StreamSpec(routeLabel = routeLabel)
         callback.onStreamSpecChanged(streamSpec)
         if (resetRecoveryBudget) {
@@ -468,7 +481,7 @@ class PlaybackController(
         callback.onStatus(current, when {
             probing -> "正在检测线路…"
             !resetRecoveryBudget -> "网络波动，正在自动重连…"
-            else -> "正在连接 · $routeLabel · $queueIndex/${queue.size}"
+            else -> "正在连接…"
         })
         if (mime != null) prepare(next, mime)
         else {
@@ -677,7 +690,7 @@ class PlaybackController(
             videoMime = fmt?.sampleMimeType.orEmpty(),
             frameRate = fmt?.frameRate?.takeIf { it > 0f } ?: 0f,
             audioMime = lastAudioMime,
-            routeLabel = SourceRoutes.label(active),
+            routeLabel = RouteSelection.label(current?.sources.orEmpty(), active),
             firstFrameMs = lastFirstFrameMs
         )
         callback.onStreamSpecChanged(streamSpec)
@@ -689,11 +702,14 @@ class PlaybackController(
         val index = channels.indexOfFirst { it.id == current?.id }
         if (channels.size < 2 || index < 0) return
         val next = channels[(index + 1) % channels.size]
+        val state = store.snapshot()
+        val now = System.currentTimeMillis()
         val source = SourceRoutes.rank(
             next.sources,
-            store.snapshot().stats,
-            System.currentTimeMillis(),
+            state.stats,
+            now,
             effectiveRoutingMode(),
+            preferred = RouteSelection.remembered(next, state, now),
             ipv6Available = hasGlobalIpv6()
         ).firstOrNull() ?: return
         warmCall?.cancel()
@@ -705,6 +721,7 @@ class PlaybackController(
         if (items.isEmpty()) { callback.onProbeFinished(); return }
         cancelPending()
         startupSourceCheck = null
+        selectedUrl = null
         beforeProbeId = current?.id
         finishSource()
         warmCall?.cancel()
@@ -865,7 +882,10 @@ class PlaybackController(
                 lastFirstFrameMs = ms
                 val e = entry ?: return
                 if (!probing) startupSourceCheck = null
-                store.record(e.url) { s -> s.copy(successes = s.successes + 1,
+                // A failed manual attempt, a probe, or an automatic backup must not become the preference.
+                val selectedFor = if (!probing && selectedUrl == e.url) current?.id else null
+                selectedUrl = null
+                store.record(e.url, selectedFor) { s -> s.copy(successes = s.successes + 1,
                     firstFrameMs = if (s.firstFrameMs == 0L) sourceMs else (s.firstFrameMs * 2 + sourceMs) / 3,
                     checkedAt = System.currentTimeMillis(), error = "", cooldownUntil = 0, lastOutcome = "playing",
                     width = lastFormat?.width ?: s.width, height = lastFormat?.height ?: s.height,

@@ -98,8 +98,8 @@ Or use `.\scripts\build-installer.ps1`. See [installer/README.md](installer/READ
 | Screen | Action | Effect |
 | :--- | :--- | :--- |
 | Full-screen playback | <kbd>↑</kbd> / <kbd>↓</kbd> or channel keys | Change channel (↓ next, ↑ previous by default; reversible in settings) |
-| Full-screen playback | <kbd>OK</kbd> / <kbd>←</kbd>, or tap screen | Open the two-column channel drawer |
-| Full-screen playback | <kbd>→</kbd> | Open current channel's lines & favourites |
+| Full-screen playback | <kbd>OK</kbd> or tap screen | Open the two-column channel drawer |
+| Full-screen playback | <kbd>←</kbd> / <kbd>→</kbd> | Cycle through numbered streams in list order. Each channel remembers the last manually selected stream that showed video. |
 | Full-screen playback | <kbd>Menu</kbd> | Jump to drawer Settings, or collapse it |
 | Full-screen playback | Number keys | Jump by global channel number |
 | Channel drawer | D-pad / page keys / <kbd>0</kbd> | Select group or channel, page quickly, `0` locates the playing channel; <kbd>→</kbd> shows lines & favourites in place |

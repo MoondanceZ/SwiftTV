@@ -78,7 +78,8 @@ data class CatalogState(
     val lastChannel: String = "",
     val stats: Map<String, SourceStat> = emptyMap(),
     val customEpgUrl: String = "",
-    val mergeAcrossGroups: Boolean = false
+    val mergeAcrossGroups: Boolean = false,
+    val preferredSourceIds: Map<String, String> = emptyMap()
 ) {
     // Keep the exact saved groups even when displaying a single row per station.
     val visibleFavorites: Set<String> =
