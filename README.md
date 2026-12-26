@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="app/src/main/res/drawable-nodpi/brand_icon_legacy.png" width="96" alt="SwiftTV app icon">
+  <img src="app/src/main/res/drawable-nodpi/brand_icon_legacy.png" width="96" alt="雨燕电视 app icon">
 </p>
 
-<h1 align="center">SwiftTV · Group Edition</h1>
+<h1 align="center">雨燕电视</h1>
 
 This fork of [morangse/SwiftTV](https://github.com/morangse/SwiftTV) keeps stations in every playlist group by default. In **Settings → 频道源与维护 → 跨分组合并频道**, turn merging on to show each station in its first group. Switching modes reuses the imported list. Channels within a group still share alternate streams. XMLTV and logo lookup use the station identity.
 

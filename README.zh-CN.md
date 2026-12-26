@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="app/src/main/res/drawable-nodpi/brand_icon_legacy.png" width="96" alt="SwiftTV 应用图标">
+  <img src="app/src/main/res/drawable-nodpi/brand_icon_legacy.png" width="96" alt="雨燕电视应用图标">
 </p>
 
-<h1 align="center">SwiftTV 分组版</h1>
+<h1 align="center">雨燕电视</h1>
 
 本项目基于 [morangse/SwiftTV](https://github.com/morangse/SwiftTV)。默认保留同一频道在各个分组中的条目。例如同一条 CCTV-5 线路可以同时出现在「体育」和「央视」。组内相同地址去重，不同地址作为备用线路。台标、节目单仍按频道匹配。
 

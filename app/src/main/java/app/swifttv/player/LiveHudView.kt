@@ -170,7 +170,7 @@ class LiveHudView(context: Context, blurEngine: CinemaBlurEngine? = null) : Fros
             logo.visibility = GONE
             divider.visibility = GONE
         }
-        titleView.text = channel?.name ?: if (BuildConfig.IS_LITE) "SwiftTV Lite" else "SwiftTV"
+        titleView.text = channel?.name ?: context.getString(R.string.app_name)
         clockView.text = clockFormat.format(Date(nowMs))
 
         val badgeText = spec.badge()

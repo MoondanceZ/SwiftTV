@@ -48,13 +48,13 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Gradle validation/build failed.' }
     $delivery = Join-Path $projectRoot 'output\delivery'
     [void][IO.Directory]::CreateDirectory($delivery)
-    Copy-Item -LiteralPath 'app\build\outputs\apk\standard\debug\app-standard-debug.apk' -Destination (Join-Path $delivery "SwiftTV-$versionName-debug.apk")
-    Copy-Item -LiteralPath 'app\build\outputs\apk\lite\debug\app-lite-debug.apk' -Destination (Join-Path $delivery "SwiftTV-Lite-$versionName-debug.apk")
-    Copy-Item -LiteralPath 'app\build\outputs\apk\androidTest\standard\debug\app-standard-debug-androidTest.apk' -Destination (Join-Path $delivery "SwiftTV-$versionName-tests.apk")
-    Copy-Item -LiteralPath 'app\build\outputs\apk\androidTest\lite\debug\app-lite-debug-androidTest.apk' -Destination (Join-Path $delivery "SwiftTV-Lite-$versionName-tests.apk")
+    Copy-Item -LiteralPath 'app\build\outputs\apk\standard\debug\app-standard-debug.apk' -Destination (Join-Path $delivery "雨燕电视-$versionName-debug.apk")
+    Copy-Item -LiteralPath 'app\build\outputs\apk\lite\debug\app-lite-debug.apk' -Destination (Join-Path $delivery "雨燕电视-Lite-$versionName-debug.apk")
+    Copy-Item -LiteralPath 'app\build\outputs\apk\androidTest\standard\debug\app-standard-debug-androidTest.apk' -Destination (Join-Path $delivery "雨燕电视-$versionName-tests.apk")
+    Copy-Item -LiteralPath 'app\build\outputs\apk\androidTest\lite\debug\app-lite-debug-androidTest.apk' -Destination (Join-Path $delivery "雨燕电视-Lite-$versionName-tests.apk")
     if ($Release) {
-        Copy-Item -LiteralPath 'app\build\outputs\apk\standard\release\app-standard-release.apk' -Destination (Join-Path $delivery "SwiftTV-$versionName.apk")
-        Copy-Item -LiteralPath 'app\build\outputs\apk\lite\release\app-lite-release.apk' -Destination (Join-Path $delivery "SwiftTV-Lite-$versionName.apk")
+        Copy-Item -LiteralPath 'app\build\outputs\apk\standard\release\app-standard-release.apk' -Destination (Join-Path $delivery "雨燕电视-$versionName.apk")
+        Copy-Item -LiteralPath 'app\build\outputs\apk\lite\release\app-lite-release.apk' -Destination (Join-Path $delivery "雨燕电视-Lite-$versionName.apk")
     }
-    Get-ChildItem -LiteralPath $delivery -Filter "SwiftTV*-$versionName*.apk" | Get-FileHash -Algorithm SHA256 | Select-Object Path,Hash
+    Get-ChildItem -LiteralPath $delivery -Filter "雨燕电视*-$versionName*.apk" | Get-FileHash -Algorithm SHA256 | Select-Object Path,Hash
 } finally { Pop-Location }

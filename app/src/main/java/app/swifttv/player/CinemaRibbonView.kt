@@ -881,7 +881,8 @@ class CinemaRibbonView(
         addSettingsRow(settingsActionRow(
             TvGlyph.ABOUT,
             "关于与按键说明",
-            if (BuildConfig.IS_LITE) "SwiftTV Lite ${m.versionName} · 适配 Android 4.4+" else "SwiftTV ${m.versionName} · 遥控器快捷指南",
+            "${context.getString(R.string.app_name)} ${m.versionName} · " +
+                if (BuildConfig.IS_LITE) "适配 Android 4.4+" else "遥控器快捷指南",
             focusKey = "about"
         ) { _, _ ->
             settingsActions.onShowAboutInfo()

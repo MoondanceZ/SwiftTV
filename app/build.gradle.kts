@@ -25,7 +25,7 @@ android {
             minSdk = 23
             targetSdk = 36
             buildConfigField("boolean", "IS_LITE", "false")
-            manifestPlaceholders["appLabel"] = "SwiftTV 分组版"
+            resValue("string", "app_name", "雨燕电视")
         }
         create("lite") {
             dimension = "edition"
@@ -34,7 +34,7 @@ android {
             targetSdk = 36
             multiDexEnabled = true
             buildConfigField("boolean", "IS_LITE", "true")
-            manifestPlaceholders["appLabel"] = "SwiftTV 分组版 Lite"
+            resValue("string", "app_name", "雨燕电视 Lite")
         }
     }
     val releaseProperties = Properties()

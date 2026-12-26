@@ -802,8 +802,8 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
             glyph = TvGlyph.POWER
         ) { _, _ ->
             showModal(
-                title = "启用 SwiftTV 开机助手",
-                message = "用于开机、待机唤醒及系统回收后的直播恢复。\n\n仅识别前台应用包名，不读取文字节点，不拦截按键。请在下一页系统无障碍设置中找到「SwiftTV 开机助手」并开启。",
+                title = "启用 ${getString(R.string.startup_guard_name)}",
+                message = "用于开机、待机唤醒及系统回收后的直播恢复。\n\n仅识别前台应用包名，不读取文字节点，不拦截按键。请在下一页系统无障碍设置中找到「${getString(R.string.startup_guard_name)}」并开启。",
                 primaryLabel = "前往系统设置"
             ) { openSettings("guard"); true }
         }
@@ -1050,7 +1050,7 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
         copy.addView(text(
             when {
                 export -> "手机连接同一局域网扫码即可下载 JSON 报告。\n完整线路路径、令牌与请求头均已自动脱敏。"
-                onboarding -> "SwiftTV 不内置任何直播源，请导入您合法拥有的 M3U 或单频道 .m3u8 链接：\n\n① 手机连接同一 Wi-Fi，扫码即可添加或上传频道表\n② 也可使用「SwiftTV 安装助手」在手机端粘贴链接一键直推"
+                onboarding -> "${appDisplayName()} 不内置任何直播源，请导入您合法拥有的 M3U 或单频道 .m3u8 链接：\n\n① 手机连接同一 Wi-Fi，扫码即可添加或上传频道表\n② 也可以在电视上手动输入订阅地址"
                 else -> "① 手机连接同一局域网\n② 扫码添加 M3U / HLS 直链、上传文件或设置节目单\n③ 预览频道后保存，数据存于电视本机"
             },
             14, muted
@@ -1520,7 +1520,7 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
         }
     }
 
-    private fun appDisplayName(): String = if (BuildConfig.IS_LITE) "SwiftTV Lite" else "SwiftTV"
+    private fun appDisplayName(): String = getString(R.string.app_name)
 
     private fun interceptKeyEvent(event: KeyEvent): Boolean {
         if (closingOverlay) return true

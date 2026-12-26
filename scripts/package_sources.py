@@ -8,7 +8,7 @@ for line in (root / "gradle.properties").read_text(encoding="utf-8").splitlines(
         version = line.split("=", 1)[1].strip()
         break
 
-target = root / "output" / "delivery" / f"SwiftTV-{version}-source.zip"
+target = root / "output" / "delivery" / f"雨燕电视-{version}-source.zip"
 target.parent.mkdir(parents=True, exist_ok=True)
 excluded = {".git", ".gradle", ".kotlin", ".signing", ".idea", "build", "output", "__pycache__"}
 with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
