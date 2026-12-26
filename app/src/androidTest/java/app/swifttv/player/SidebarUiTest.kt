@@ -39,15 +39,16 @@ class SidebarUiTest {
             finally { network.close() }
         requireNotNull(source) { "Controlled playlist must contain at least one playable HLS entry" }
         val marker = "cinema-ui-" + UUID.randomUUID().toString()
-        val ids = (1..24).map { "id:controlled-$marker-$it" }
-        val entries = ids.mapIndexed { index, id ->
+        val stationIds = (1..24).map { "id:controlled-$marker-$it" }
+        val entries = stationIds.mapIndexed { index, id ->
             Entry(id, "测试频道 " + (index + 1).toString().padStart(2, '0'), if (index < 12) "央视" else "卫视",
                 android.net.Uri.parse(source.url).buildUpon().appendQueryParameter("cinemaUi", "$marker-$index").build().toString(), source.headers)
         }
         val testStatKeys = entries.map { sourceId(it.url) }.toSet()
         val store = CatalogStore(context)
         val before = store.snapshot()
-        val hiddenFavorites = before.favorites.filter { it.startsWith("id:controlled-") || it == "id:failover" }.toSet()
+        val ids = entries.map { it.rowId(before.mergeAcrossGroups) }
+        val hiddenFavorites = before.favorites.filter { stationIdOf(it).startsWith("id:controlled-") || stationIdOf(it) == "id:failover" }.toSet()
         var activity: MainActivity? = null
         try {
             hiddenFavorites.forEach { store.favorite(it) }

@@ -450,6 +450,7 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
             lightweight = TvStyle.lightweight(this),
             smartLogoLookup = TvStyle.smartLogoLookup(this),
             autoRefreshSubscriptions = TvStyle.autoRefreshSubscriptions(this),
+            mergeAcrossGroups = snap.mergeAcrossGroups,
             customEpgUrl = snap.customEpgUrl,
             supports4kHevc50 = codecProfile.supports4kHevc50,
             logoCacheBytes = artwork.cacheSizeBytes()
@@ -514,6 +515,23 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
                 toast(if (next) "已开启智能台标识别" else "已关闭在线台标兜底")
                 return next
             }
+            override fun onToggleMergeAcrossGroups(): Boolean {
+                val next = !store.snapshot().mergeAcrossGroups
+                val current = controller?.current
+                store.setMergeAcrossGroups(next)
+                val channels = availableChannels()
+                ribbon?.updateCatalog(channels, store.snapshot().visibleFavorites)
+                if (current != null) {
+                    val candidates = channels.filter { it.stationId == current.stationId && it.sources.isNotEmpty() }
+                    val match = candidates.firstOrNull { it.group == current.group } ?: candidates.firstOrNull()
+                    if (match != null) {
+                        controller?.tune(match)
+                        syncChannelCursor(match.id)
+                    }
+                }
+                toast(if (next) "相同频道已合并到首个分组" else "各分组已独立显示频道")
+                return next
+            }
             override fun onToggleAutoRefreshSubscriptions(): Boolean {
                 val next = !TvStyle.autoRefreshSubscriptions(this@MainActivity)
                 TvStyle.setAutoRefreshSubscriptions(this@MainActivity, next)
@@ -546,14 +564,14 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
             override fun onConfigureEpg() { configureEpgDialog() }
             override fun onProbeCurrentGroup() {
                 val selected = availableChannels().filter {
-                    it.sources.isNotEmpty() && (group == "全部" || (group == "收藏" && it.id in store.snapshot().favorites) || it.group == group)
+                    it.sources.isNotEmpty() && (group == "全部" || (group == "收藏" && it.id in store.snapshot().visibleFavorites) || it.group == group)
                 }
                 if (selected.isNotEmpty()) startProbe(selected) else toast("当前分类没有可测线路")
             }
             override fun onExportDiagnostics() { showPairing(export = true) }
             override fun onClearLogoCache(): Long {
                 val freed = artwork.clearCache()
-                ribbon?.updateCatalog(availableChannels(), store.snapshot().favorites)
+                ribbon?.updateCatalog(availableChannels(), store.snapshot().visibleFavorites)
                 toast("已清理台标缓存")
                 return freed
             }
@@ -607,7 +625,7 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
                 return CinemaRibbonView.InspectorModel(
                     channel = channel,
                     specSummary = specSummary,
-                    isFavorite = channel.id in store.snapshot().favorites,
+                    isFavorite = channel.id in store.snapshot().visibleFavorites,
                     previousChannel = prevChannel,
                     routes = routes
                 )
@@ -615,7 +633,7 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
 
             override fun onToggleFavorite(channel: Channel): Boolean {
                 val added = store.favorite(channel.id)
-                ribbon?.updateCatalog(availableChannels(), store.snapshot().favorites)
+                ribbon?.updateCatalog(availableChannels(), store.snapshot().visibleFavorites)
                 toast(if (added) "已收藏「${channel.name}」" else "已取消收藏「${channel.name}」")
                 return added
             }
@@ -664,13 +682,13 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
         val channels = availableChannels()
         if (channels.isEmpty()) { showSettings(focusRight = true); return }
         if (overlayMode == "channels" && overlay.isVisible && !closingOverlay) {
-            ribbon?.updateCatalog(channels, store.snapshot().favorites); return
+            ribbon?.updateCatalog(channels, store.snapshot().visibleFavorites); return
         }
         beginOverlay("channels")
         val view = obtainRibbon()
         (view.parent as? ViewGroup)?.removeView(view)
         overlay.addView(view, FrameLayout.LayoutParams(-1, -1))
-        view.updateCatalog(channels, store.snapshot().favorites)
+        view.updateCatalog(channels, store.snapshot().visibleFavorites)
         view.updatePlayback(playbackChannelId, playbackMark)
         view.open(controller?.current?.id, restore, openSettings = false)
         view.appear()
@@ -698,14 +716,14 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
         optionsChannelId = channel.id
         val channels = availableChannels()
         if (overlayMode == "channels" && overlay.isVisible && !closingOverlay && ribbon?.parent == overlay) {
-            ribbon?.updateCatalog(channels, store.snapshot().favorites)
+            ribbon?.updateCatalog(channels, store.snapshot().visibleFavorites)
             if (ribbon?.openChannelInspector(channel) == true) return
         }
         beginOverlay("channels")
         val view = obtainRibbon()
         (view.parent as? ViewGroup)?.removeView(view)
         overlay.addView(view, FrameLayout.LayoutParams(-1, -1))
-        view.updateCatalog(channels, store.snapshot().favorites)
+        view.updateCatalog(channels, store.snapshot().visibleFavorites)
         view.updatePlayback(playbackChannelId, playbackMark)
         view.openForInspector(channel)
         view.appear()
@@ -727,7 +745,7 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
         lastSettingsTab = tabIndex
         val channels = availableChannels()
         if (overlayMode == "channels" && overlay.isVisible && !closingOverlay && ribbon?.parent == overlay) {
-            ribbon?.updateCatalog(channels, store.snapshot().favorites)
+            ribbon?.updateCatalog(channels, store.snapshot().visibleFavorites)
             ribbon?.open(
                 controller?.current?.id,
                 restore = false,
@@ -741,7 +759,7 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
         val view = obtainRibbon()
         (view.parent as? ViewGroup)?.removeView(view)
         overlay.addView(view, FrameLayout.LayoutParams(-1, -1))
-        view.updateCatalog(channels, store.snapshot().favorites)
+        view.updateCatalog(channels, store.snapshot().visibleFavorites)
         view.updatePlayback(playbackChannelId, playbackMark)
         view.open(
             controller?.current?.id,
@@ -857,7 +875,7 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
     private fun deleteSubscriptionById(id: String) {
         store.removeSubscription(id)
         val channels = availableChannels()
-        ribbon?.updateCatalog(channels, store.snapshot().favorites)
+        ribbon?.updateCatalog(channels, store.snapshot().visibleFavorites)
         val currentId = controller?.current?.id
         val remaining = channels.firstOrNull { it.id == currentId && it.sources.isNotEmpty() }
             ?: CatalogSelection.chooseStart(channels, "", store.snapshot().stats)
@@ -942,7 +960,7 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
 
     private fun confirmPreview(value: ImportPreview, tryOnSave: Boolean = false, pendingEpgUrl: String = "") {
         val singleStream = value.parsed.entries.size == 1 && value.parsed.entries.first().group == M3uParser.SINGLE_STREAM_GROUP
-        val chCount = value.parsed.entries.map { it.channelId }.distinct().size
+        val chCount = value.parsed.channelCount(store.snapshot().mergeAcrossGroups)
         val epgHint = if (pendingEpgUrl.isNotBlank() || value.parsed.epgUrls.isNotEmpty()) "\n· 含节目单（EPG）配置" else ""
         val sampleNames = value.parsed.entries.map { it.name }.distinct().take(10).joinToString("  ·  ")
         val summary = if (singleStream) {
@@ -1139,7 +1157,7 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
                 val next = createPreview(data)
                 check(session == thisSession) { "配对已结束" }
                 preview = next
-                JSONObject().put("previewId", next.id).put("channelCount", next.parsed.entries.map { it.channelId }.distinct().size)
+                JSONObject().put("previewId", next.id).put("channelCount", next.parsed.channelCount(store.snapshot().mergeAcrossGroups))
                     .put("sourceCount", next.parsed.entries.size).put("skipped", next.parsed.skipped)
                     .put("channels", JSONArray(next.parsed.entries.map { it.name }.distinct().take(10)))
             }, { data ->
@@ -1152,7 +1170,7 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
                     val wasEmpty = overlayMode == "pair" && (controller?.current == null || landing.isVisible)
                     landing.visibility = View.GONE
                     val channels = availableChannels()
-                    ribbon?.updateCatalog(channels, store.snapshot().favorites)
+                    ribbon?.updateCatalog(channels, store.snapshot().visibleFavorites)
                     if (wasEmpty || controller?.current == null) {
                         if (wasEmpty && overlay.isVisible) closeOverlay(animate = false)
                         CatalogSelection.chooseStart(channels, store.snapshot().lastChannel, store.snapshot().stats)?.let { controller?.tune(it) }
@@ -1160,7 +1178,7 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
                     refreshEpg(true)
                     toast("已通过手机导入：" + next.subscription.name)
                 }
-                JSONObject().put("channelCount", next.parsed.entries.map { it.channelId }.distinct().size)
+                JSONObject().put("channelCount", next.parsed.channelCount(store.snapshot().mergeAcrossGroups))
             }, report, stateCallback, manageCallback)
 
             server = created
@@ -1208,7 +1226,7 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
         closeOverlay(); landing.visibility = View.GONE
         val channels = availableChannels()
         val state = store.snapshot()
-        val importUrls = preferred?.parsed?.entries?.groupBy({ it.channelId }, { it.url }).orEmpty()
+        val importUrls = preferred?.parsed?.entries?.groupBy({ it.rowId(state.mergeAcrossGroups) }, { it.url }).orEmpty()
         val newChoices = channels.filter { channel ->
             channel.sources.any { it.url in importUrls[channel.id].orEmpty() }
         }
@@ -1301,7 +1319,7 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
                 }
                 if (updatedCount > 0 || (explicit && success > 0)) {
                     val channels = availableChannels()
-                    ribbon?.updateCatalog(channels, store.snapshot().favorites)
+                    ribbon?.updateCatalog(channels, store.snapshot().visibleFavorites)
                     refreshEpg(false)
                     if (controller?.current == null) {
                         CatalogSelection.chooseStart(channels, store.snapshot().lastChannel, store.snapshot().stats)?.let {
@@ -1461,7 +1479,7 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
         val allPlayable = availableChannels().filter { it.sources.isNotEmpty() }
         if (group == "全部") return allPlayable
         val scoped = allPlayable.filter {
-            (group == "收藏" && it.id in store.snapshot().favorites) || (group != "收藏" && it.group == group)
+            (group == "收藏" && it.id in store.snapshot().visibleFavorites) || (group != "收藏" && it.group == group)
         }
         return if (scoped.size >= 2) scoped else allPlayable
     }
@@ -1602,7 +1620,7 @@ class MainActivity : ComponentActivity(), PlaybackController.Callback {
     private fun availableChannels(): List<Channel> {
         val raw = store.snapshot().channels()
         val projected = if (isolatedTestMode) raw else CatalogSelection.gateHardware(raw, codecProfile.supports4kHevc50)
-        return projected.filter { !isolatedTestMode || it.id.startsWith("id:controlled-") || it.id == "id:failover" }
+        return projected.filter { !isolatedTestMode || it.stationId.startsWith("id:controlled-") || it.stationId == "id:failover" }
     }
 
     private fun toast(message: String) {

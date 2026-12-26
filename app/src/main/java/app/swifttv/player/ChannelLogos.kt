@@ -179,9 +179,9 @@ object ChannelLogoMatcher {
             }
         }
 
-        out += channel.id.lowercase(Locale.ROOT)
-        if (channel.id.startsWith("id:") || channel.id.startsWith("name:")) {
-            addVariants(channel.id.substringAfter(':'))
+        out += channel.stationId.lowercase(Locale.ROOT)
+        if (channel.stationId.startsWith("id:") || channel.stationId.startsWith("name:")) {
+            addVariants(channel.stationId.substringAfter(':'))
         }
         addVariants(channel.name)
         if (channel.logoUrl.isNotBlank()) {

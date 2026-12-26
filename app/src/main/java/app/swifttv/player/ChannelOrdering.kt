@@ -8,9 +8,9 @@ object ChannelOrdering {
     private val numberedRank = numberedCctvIds.withIndex().associate { it.value to it.index }
 
     fun order(channels: List<Channel>): List<Channel> {
-        val numbered = channels.filter { it.id in numberedRank }
+        val numbered = channels.filter { it.stationId in numberedRank }
         if (numbered.size < 2) return channels
-        val sorted = numbered.sortedBy { numberedRank.getValue(it.id) }.iterator()
-        return channels.map { if (it.id in numberedRank) sorted.next() else it }
+        val sorted = numbered.sortedBy { numberedRank.getValue(it.stationId) }.iterator()
+        return channels.map { if (it.stationId in numberedRank) sorted.next() else it }
     }
 }

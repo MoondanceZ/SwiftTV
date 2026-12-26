@@ -18,7 +18,7 @@ class CatalogTest {
         """.trimIndent())
         val channels = CatalogState(entries = parsed.entries).channels()
         assertEquals(3, channels.size)
-        assertEquals(2, channels.first { it.id == "cctv-1" }.sources.size)
+        assertEquals(2, channels.first { it.stationId == "cctv-1" }.sources.size)
         assertNotEquals(channels[1].id, channels[2].id)
     }
     @Test fun parsesQuotedCommasHeadersBomAndCrLf() {
@@ -67,7 +67,7 @@ class CatalogTest {
             #EXTINF:-1 tvg-id="CCTV5+" tvg-name="CCTV5+",CCTV5+
             http://one.example/cctv5plus.m3u8
         """.trimIndent())
-        val channels = CatalogState(entries = parsed.entries).channels()
+        val channels = CatalogState(entries = parsed.entries, mergeAcrossGroups = true).channels()
         assertEquals(listOf("henan", "hunan", "cctv-5", "cctv-5+"), channels.map { it.id })
         assertEquals(2, channels.first { it.id == "henan" }.sources.size)
         assertEquals("河南卫视", channels.first().name)

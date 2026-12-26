@@ -21,20 +21,20 @@ android {
     productFlavors {
         create("standard") {
             dimension = "edition"
-            applicationId = if (providers.gradleProperty("isolatedUiCheck").orNull == "true") "app.swifttv.player.uicheck" else "app.swifttv.player"
+            applicationId = if (providers.gradleProperty("isolatedUiCheck").orNull == "true") "app.swifttv.player.uicheck" else "app.swifttv.player.moondance"
             minSdk = 23
             targetSdk = 36
             buildConfigField("boolean", "IS_LITE", "false")
-            manifestPlaceholders["appLabel"] = "SwiftTV"
+            manifestPlaceholders["appLabel"] = "SwiftTV 分组版"
         }
         create("lite") {
             dimension = "edition"
-            applicationId = if (providers.gradleProperty("isolatedUiCheck").orNull == "true") "app.swifttv.player.lite.uicheck" else "app.swifttv.player.lite"
+            applicationId = if (providers.gradleProperty("isolatedUiCheck").orNull == "true") "app.swifttv.player.lite.uicheck" else "app.swifttv.player.moondance.lite"
             minSdk = 19
             targetSdk = 36
             multiDexEnabled = true
             buildConfigField("boolean", "IS_LITE", "true")
-            manifestPlaceholders["appLabel"] = "SwiftTV Lite"
+            manifestPlaceholders["appLabel"] = "SwiftTV 分组版 Lite"
         }
     }
     val releaseProperties = Properties()
@@ -77,15 +77,15 @@ dependencies {
     "standardImplementation"("androidx.core:core-ktx:1.16.0")
     "standardImplementation"("androidx.activity:activity-ktx:1.11.0")
     "standardImplementation"("androidx.recyclerview:recyclerview:1.3.0")
-    "standardImplementation"("androidx.media3:media3-exoplayer:1.11.1")
-    "standardImplementation"("androidx.media3:media3-exoplayer-hls:1.11.1")
-    "standardImplementation"("androidx.media3:media3-exoplayer-rtsp:1.11.1")
-    "standardImplementation"("androidx.media3:media3-datasource-okhttp:1.11.1")
-    "standardImplementation"("androidx.media3:media3-datasource-rtmp:1.11.1")
-    "standardImplementation"("androidx.media3:media3-ui:1.11.1")
-    "standardImplementation"("org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1") {
-        exclude(group = "androidx.media3")
-    }
+    // Match the FFmpeg extension ABI. Media3 1.11 removed RendererCapabilities.create(int).
+    val standardMedia3 = "1.9.0"
+    "standardImplementation"("androidx.media3:media3-exoplayer:$standardMedia3")
+    "standardImplementation"("androidx.media3:media3-exoplayer-hls:$standardMedia3")
+    "standardImplementation"("androidx.media3:media3-exoplayer-rtsp:$standardMedia3")
+    "standardImplementation"("androidx.media3:media3-datasource-okhttp:$standardMedia3")
+    "standardImplementation"("androidx.media3:media3-datasource-rtmp:$standardMedia3")
+    "standardImplementation"("androidx.media3:media3-ui:$standardMedia3")
+    "standardImplementation"("org.jellyfin.media3:media3-ffmpeg-decoder:${standardMedia3}+1")
     "standardImplementation"("com.squareup.okhttp3:okhttp:4.12.0")
     "testStandardImplementation"("com.squareup.okhttp3:mockwebserver:4.12.0")
 

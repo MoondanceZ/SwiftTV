@@ -2,6 +2,10 @@ SwiftTV 0.2
 Copyright 2026 SwiftTV contributors
 Licensed under the Apache License, Version 2.0.
 
+Group Edition modifications by MoondanceZ (2026)
+Independent playlist groups, a merge setting, separate Android application IDs,
+and Media3 compatibility with the FFmpeg extension.
+
 Runtime components:
 - AndroidX Core, Activity and Media3, Android Open Source Project, Apache-2.0.
   https://github.com/androidx/androidx ; https://github.com/androidx/media

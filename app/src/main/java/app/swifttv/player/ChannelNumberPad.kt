@@ -46,7 +46,7 @@ class ChannelNumberPad(private val maxDigits: Int = 3) {
             if (number == null || number <= 0) return NumberPadPreview(digits, null, false)
             // 1. Direct numbered CCTV match if present in the active channel catalog
             if (number in 1..17) {
-                val cctv = channels.firstOrNull { it.id == "cctv-$number" }
+                val cctv = channels.firstOrNull { it.stationId == "cctv-$number" }
                 if (cctv != null) return NumberPadPreview(digits, cctv, cctv.sources.isNotEmpty())
             }
             // 2. Fallback to 1-based playable channel sequence, then full channel sequence

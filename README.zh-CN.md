@@ -2,7 +2,15 @@
   <img src="app/src/main/res/drawable-nodpi/brand_icon_legacy.png" width="96" alt="SwiftTV 应用图标">
 </p>
 
-<h1 align="center">SwiftTV</h1>
+<h1 align="center">SwiftTV 分组版</h1>
+
+本项目基于 [morangse/SwiftTV](https://github.com/morangse/SwiftTV)。默认保留同一频道在各个分组中的条目。例如同一条 CCTV-5 线路可以同时出现在「体育」和「央视」。组内相同地址去重，不同地址作为备用线路。台标、节目单仍按频道匹配。
+
+在 **设置 → 频道源与维护 → 跨分组合并频道** 打开开关，就能恢复原版的合并方式，频道只在首个分组中显示。切换后立即生效，无需重新导入。
+
+标准版和 Lite 版均使用独立包名，可以与原版共存。首次安装需重新导入订阅。下方原项目的下载链接及手机安装助手对应原版。自行构建请使用 JDK 17 和 Android SDK 36，在 Windows 上运行 `.\scripts\build.ps1 -SdkRoot $env:ANDROID_HOME -JdkRoot $env:JAVA_HOME -Release`。安装包在 `output/delivery`，请妥善备份本地 `.signing` 目录供后续升级使用。
+
+---
 
 <p align="center"><strong>纯粹轻量的 Android TV 本地 / 局域网直播播放器（无内置片源）</strong></p>
 

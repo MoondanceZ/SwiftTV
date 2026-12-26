@@ -32,10 +32,12 @@ class CatalogStore(context: Context) {
         if (trimmed.isNotEmpty()) httpUri(trimmed)
         if (state.customEpgUrl != trimmed) persist(state.copy(customEpgUrl = trimmed))
     }
+    @Synchronized fun setMergeAcrossGroups(enabled: Boolean) {
+        persist(state.copy(mergeAcrossGroups = enabled))
+    }
     @Synchronized fun favorite(id: String): Boolean {
-        val next = state.favorites.toMutableSet()
-        val added = if (id in next) { next.remove(id); false } else { next.add(id); true }
-        persist(state.copy(favorites = next))
+        val added = id !in state.visibleFavorites
+        persist(state.toggleFavorite(id))
         return added
     }
     @Synchronized fun remember(id: String) { if (state.lastChannel != id) persist(state.copy(lastChannel = id)) }
@@ -76,6 +78,7 @@ class CatalogStore(context: Context) {
     companion object {
         fun encode(s: CatalogState): String = JSONObject().put("version", 1)
             .put("customEpgUrl", s.customEpgUrl)
+            .put("mergeAcrossGroups", s.mergeAcrossGroups)
             .put("entries", JSONArray(s.entries.map { e -> JSONObject()
                 .put("id", e.channelId).put("name", e.name).put("group", e.group).put("url", e.url)
                 .put("subscriptionId", e.subscriptionId).put("profile", e.profile).put("logo", e.logoUrl)
@@ -106,8 +109,14 @@ class CatalogStore(context: Context) {
                     e.optString("etag"), e.optString("lastModified"), e.optString("epgUrl"))
             }
             val stats = root.optJSONObject("stats") ?: JSONObject()
+            val saved = root.getJSONArray("favorites")
+            val legacy = !root.has("mergeAcrossGroups")
+            val favorites = (0 until saved.length()).map { i ->
+                val id = saved.getString(i)
+                if (legacy) entries.firstOrNull { it.channelId == id }?.rowId(false) ?: id else id
+            }.toSet()
             return CatalogState(entries, subs,
-                root.getJSONArray("favorites").let { a -> (0 until a.length()).map { a.getString(it) }.toSet() },
+                favorites,
                 root.optString("lastChannel"), stats.keys().asSequence().associateWith { key ->
                     val x = stats.getJSONObject(key)
                     SourceStat(x.optInt("attempts"), x.optInt("successes"), x.optLong("firstFrameMs"),
@@ -117,7 +126,7 @@ class CatalogStore(context: Context) {
                         x.optInt("cancelled", if (x.optString("error").isEmpty()) maxOf(0, x.optInt("attempts") - x.optInt("successes")) else 0),
                         x.optString("lastOutcome"),
                         x.optString("audioCodec"))
-                }, root.optString("customEpgUrl"))
+                }, root.optString("customEpgUrl"), root.optBoolean("mergeAcrossGroups", true))
         }
         private fun JSONArray.objects(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
     }

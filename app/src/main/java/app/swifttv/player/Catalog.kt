@@ -14,13 +14,30 @@ data class Entry(
     val headers: Map<String, String> = emptyMap(), val subscriptionId: String = "",
     val profile: String = "", val logoUrl: String = ""
 )
+// Keep station IDs for XMLTV and logos. A length prefix permits any punctuation in group names.
+fun Entry.rowId(mergeAcrossGroups: Boolean): String =
+    if (mergeAcrossGroups) channelId else "group:${group.length}:$group$channelId"
+
+fun stationIdOf(id: String): String {
+    if (!id.startsWith("group:")) return id
+    val end = id.indexOf(':', 6)
+    if (end < 0) return id
+    val size = id.substring(6, end).toIntOrNull() ?: return id
+    if (size !in 0 until (id.length - end - 1)) return id
+    return id.substring(end + 1 + size)
+}
+
 data class Channel(
     val id: String, val name: String, val group: String, val sources: List<Entry>,
     val unavailableReason: String = "", val logoUrl: String = ""
-)
+) {
+    val stationId: String = stationIdOf(id)
+}
 data class ParsedPlaylist(
     val entries: List<Entry>, val skipped: Int, val epgUrls: List<String> = emptyList()
-)
+) {
+    fun channelCount(mergeAcrossGroups: Boolean) = entries.distinctBy { it.rowId(mergeAcrossGroups) }.size
+}
 data class SourceStat(
     val attempts: Int = 0, val successes: Int = 0, val firstFrameMs: Long = 0,
     val rebufferMs: Long = 0, val playedMs: Long = 0, val checkedAt: Long = 0,
@@ -60,12 +77,33 @@ data class CatalogState(
     val favorites: Set<String> = emptySet(),
     val lastChannel: String = "",
     val stats: Map<String, SourceStat> = emptyMap(),
-    val customEpgUrl: String = ""
+    val customEpgUrl: String = "",
+    val mergeAcrossGroups: Boolean = false
 ) {
-    fun channels(): List<Channel> = ChannelOrdering.order(entries.groupBy { it.channelId }.map { (id, list) ->
-        val logo = list.firstNotNullOfOrNull { it.logoUrl.takeIf(String::isNotBlank) }.orEmpty()
-        Channel(id, list.first().name, list.first().group, list.distinctBy { it.url }, logoUrl = logo)
-    })
+    // Keep the exact saved groups even when displaying a single row per station.
+    val visibleFavorites: Set<String> =
+        if (mergeAcrossGroups) favorites.mapTo(mutableSetOf(), ::stationIdOf) else favorites
+
+    fun channels(): List<Channel> {
+        val rows = entries.groupBy { it.rowId(mergeAcrossGroups) }.map { (id, list) ->
+            val logo = list.firstNotNullOfOrNull { it.logoUrl.takeIf(String::isNotBlank) }.orEmpty()
+            Channel(id, list.first().name, list.first().group, list.distinctBy { it.url }, logoUrl = logo)
+        }
+        // Global CCTV sorting would pull later groups into the slots of earlier groups.
+        return if (mergeAcrossGroups) ChannelOrdering.order(rows)
+        else rows.groupBy { it.group }.values.flatMap(ChannelOrdering::order)
+    }
+
+    fun toggleFavorite(id: String): CatalogState {
+        val updated = when {
+            id !in visibleFavorites -> favorites + if (mergeAcrossGroups) {
+                entries.firstOrNull { it.channelId == id }?.rowId(false) ?: id
+            } else id
+            mergeAcrossGroups -> favorites.filterNot { stationIdOf(it) == id }.toSet()
+            else -> favorites - id
+        }
+        return copy(favorites = updated)
+    }
 
     fun allEpgUrls(): List<String> = buildList {
         if (customEpgUrl.isNotBlank()) add(customEpgUrl.trim())
@@ -95,6 +133,8 @@ object CatalogSelection {
     fun chooseStart(channels: List<Channel>, last: String, stats: Map<String, SourceStat>): Channel? {
         val playable = channels.filter { it.sources.isNotEmpty() }
         playable.firstOrNull { it.id == last }?.let { return it }
+        val station = stationIdOf(last)
+        playable.firstOrNull { it.stationId == station }?.let { return it }
         playable.firstOrNull { c ->
             c.sources.any { (stats[sourceId(it.url)]?.successes ?: 0) > 0 && stats[sourceId(it.url)]?.error.isNullOrEmpty() }
         }?.let { return it }
@@ -535,7 +575,7 @@ object M3uParser {
             }
         }
         require(result.isNotEmpty()) { "频道表中没有有效的可播线路" }
-        return ParsedPlaylist(result.distinctBy { it.channelId to it.url }, skipped, epgUrls)
+        return ParsedPlaylist(result.distinctBy { Triple(it.group, it.channelId, it.url) }, skipped, epgUrls)
     }
 
     /** Parses TVBox / DIYP / iptv-api TXT format: `group,#genre#`, `Channel,url1#url2$tag|Referer=...`. */
@@ -595,7 +635,7 @@ object M3uParser {
             }
         }
         require(result.isNotEmpty()) { "TXT 频道表中没有识别到有效的直播流地址" }
-        return ParsedPlaylist(result.distinctBy { it.channelId to it.url }, skipped, emptyList())
+        return ParsedPlaylist(result.distinctBy { Triple(it.group, it.channelId, it.url) }, skipped, emptyList())
     }
 
     /** Parses simple JSON channel lists (`[{"name":..., "urls":[...]}]` or `{"channels":[...]}` / `{"lives":[...]}`). */
@@ -631,7 +671,7 @@ object M3uParser {
             skipped += appendJsonChannel(item, groupName, result)
         }
         require(result.isNotEmpty()) { "JSON 频道表中没有有效的直播流地址" }
-        return ParsedPlaylist(result.distinctBy { it.channelId to it.url }, skipped, emptyList())
+        return ParsedPlaylist(result.distinctBy { Triple(it.group, it.channelId, it.url) }, skipped, emptyList())
     }
 
     private fun appendJsonChannel(item: JSONObject, defaultGroup: String, out: MutableList<Entry>): Int {

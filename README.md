@@ -2,7 +2,13 @@
   <img src="app/src/main/res/drawable-nodpi/brand_icon_legacy.png" width="96" alt="SwiftTV app icon">
 </p>
 
-<h1 align="center">SwiftTV</h1>
+<h1 align="center">SwiftTV · Group Edition</h1>
+
+This fork of [morangse/SwiftTV](https://github.com/morangse/SwiftTV) keeps stations in every playlist group by default. In **Settings → 频道源与维护 → 跨分组合并频道**, turn merging on to show each station in its first group. Switching modes reuses the imported list. Channels within a group still share alternate streams. XMLTV and logo lookup use the station identity.
+
+The Standard and Lite APKs use separate package IDs from upstream. Import your playlist once in the new app. The upstream download links and phone installer below target the original packages. Build this fork with JDK 17, Android SDK 36 and `./gradlew :app:assembleStandardDebug :app:assembleLiteDebug`. For locally signed releases on Windows, run `.\scripts\build.ps1 -SdkRoot $env:ANDROID_HOME -JdkRoot $env:JAVA_HOME -Release`. Keep the generated `.signing` folder private and back it up for future updates.
+
+---
 
 <p align="center"><strong>A lightweight, local-first live-stream player for Android TV — no bundled content sources</strong></p>
 

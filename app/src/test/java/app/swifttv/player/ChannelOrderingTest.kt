@@ -29,7 +29,7 @@ class ChannelOrderingTest {
         val thirteen = Entry("cctv-13", "CCTV-13", "用户央视", "https://one.example/news", mapOf("User-Agent" to "TV"), "custom-sub")
         val two = Entry("cctv-2", "CCTV-2", "用户财经", "https://two.example/business", subscriptionId = "custom-sub")
         val state = CatalogState(entries = listOf(thirteen, two, thirteen), favorites = setOf("cctv-13"), lastChannel = "cctv-13")
-        val channels = state.channels()
+        val channels = state.copy(mergeAcrossGroups = true).channels()
         assertEquals(listOf("cctv-2", "cctv-13"), channels.map { it.id })
         assertEquals(listOf(thirteen), channels.last().sources)
         assertEquals("用户央视", channels.last().group)

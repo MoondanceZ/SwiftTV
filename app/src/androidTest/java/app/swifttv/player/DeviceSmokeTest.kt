@@ -15,7 +15,7 @@ class DeviceSmokeTest {
         val marker = "instrumentation-" + System.nanoTime()
         val subscription = Subscription(marker, "Instrumentation", "", System.currentTimeMillis())
         val parsed = M3uParser.parse("#EXTM3U\n#EXTINF:-1 tvg-id=\"" + marker + "\",Test\nhttps://example.com/test.m3u8")
-        val channelId = parsed.entries.single().channelId
+        val channelId = parsed.entries.single().rowId(store.snapshot().mergeAcrossGroups)
         try {
             store.replaceSubscription(subscription, parsed)
             store.favorite(channelId)

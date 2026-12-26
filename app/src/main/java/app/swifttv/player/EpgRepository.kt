@@ -242,7 +242,7 @@ class EpgRepository(context: Context, private val network: Network) : AutoClosea
     }
 
     fun scheduleFor(channelId: String, nowMs: Long = System.currentTimeMillis()): ChannelSchedule? =
-        XmlTvParser.query(schedules, channelId, nowMs)
+        XmlTvParser.query(schedules, stationIdOf(channelId), nowMs)
 
     fun hasAnyData(): Boolean = schedules.isNotEmpty()
 
@@ -261,7 +261,7 @@ class EpgRepository(context: Context, private val network: Network) : AutoClosea
         val key = cleanUrls.joinToString("|")
         if (closed || refreshing) return
         if (!force && key == lastUrlsKey && schedules.isNotEmpty() && now - updatedAt < 4 * 3600_000L) return
-        val targets = channels.associate { it.id to it.name }
+        val targets = channels.associate { it.stationId to it.name }
         if (targets.isEmpty()) return
         refreshing = true
         worker.execute {

@@ -72,6 +72,7 @@ class CinemaRibbonView(
         val lightweight: Boolean = false,
         val smartLogoLookup: Boolean = true,
         val autoRefreshSubscriptions: Boolean = true,
+        val mergeAcrossGroups: Boolean = false,
         val customEpgUrl: String = "",
         val supports4kHevc50: Boolean = false,
         val logoCacheBytes: Long = 0L
@@ -84,6 +85,7 @@ class CinemaRibbonView(
         fun onSelectFontScale(mode: FontScaleMode)
         fun onToggleLightweight(): Boolean
         fun onToggleSmartLogoLookup(): Boolean
+        fun onToggleMergeAcrossGroups(): Boolean
         fun onToggleAutoRefreshSubscriptions(): Boolean
         fun onCycleRouting(): String
         fun onCycleSwitchDirection(): String
@@ -105,6 +107,7 @@ class CinemaRibbonView(
         override fun onSelectFontScale(mode: FontScaleMode) {}
         override fun onToggleLightweight(): Boolean = false
         override fun onToggleSmartLogoLookup(): Boolean = true
+        override fun onToggleMergeAcrossGroups(): Boolean = false
         override fun onToggleAutoRefreshSubscriptions(): Boolean = true
         override fun onCycleRouting(): String = "自动"
         override fun onCycleSwitchDirection(): String = "自然"
@@ -429,7 +432,10 @@ class CinemaRibbonView(
             }
         }
         globalNumbers = numMap
+        val previousGroup = selection.group
+        val restoreSettingsFocus = settingsMode && settingsContent.hasFocus()
         selection.update(channels, favorites)
+        if (selection.group != previousGroup) actions.groupChanged(selection.group)
         if (railViews.isEmpty() || prevGroups != selection.groups) {
             buildLeftRail()
         } else {
@@ -445,6 +451,7 @@ class CinemaRibbonView(
             }
         } else if (settingsMode) {
             renderSettingsPane()
+            if (restoreSettingsFocus) post { if (settingsMode) focusSettingsKey(lastSettingsFocusKey) }
         } else if (changed || rows != selection.shown) {
             showGroup()
         } else {
@@ -827,6 +834,15 @@ class CinemaRibbonView(
 
         // 4. Sources & Maintenance
         addSettingsSectionLabel("频道源与维护")
+        addSettingsRow(settingsSwitchRow(
+            TvGlyph.FOLDER,
+            "跨分组合并频道",
+            "关闭后各分组独立显示，组内仍合并同台线路",
+            m.mergeAcrossGroups,
+            focusKey = "merge_groups"
+        ) {
+            settingsActions.onToggleMergeAcrossGroups()
+        })
         addSettingsRow(settingsSwitchRow(
             TvGlyph.REFRESH,
             "启动时自动更新订阅",
